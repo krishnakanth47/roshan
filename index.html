@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cylindrical Stress Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #1f4037, #99f2c8);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            max-width: 700px;
+            margin: auto;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 6px 0 15px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px;
+            width: 100%;
+            background: #1f4037;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16302a;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .safe {
+            color: green;
+        }
+
+        .unsafe {
+            color: red;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: center;
+        }
+
+        th {
+            background: #1f4037;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Cylindrical Stress Calculator</h2>
+
+    <label>Select Stress Type</label>
+    <select id="stressType">
+        <option value="tensile">Tensile</option>
+        <option value="compressive">Compressive</option>
+        <option value="shear">Shear</option>
+        <option value="torsional">Torsional</option>
+    </select>
+
+    <label>Diameter (m)</label>
+    <input type="number" id="diameter" step="any">
+
+    <label>Length (m)</label>
+    <input type="number" id="length" step="any">
+
+    <label>Force (N)</label>
+    <input type="number" id="force" step="any">
+
+    <label>Torque (N·m)</label>
+    <input type="number" id="torque" step="any">
+
+    <label>Allowable Stress (MPa)</label>
+    <input type="number" id="allowable" step="any">
+
+    <label>Select Unit</label>
+    <select id="unit">
+        <option value="MPa">MPa</option>
+        <option value="Pa">Pa</option>
+        <option value="PSI">PSI</option>
+    </select>
+
+    <button onclick="calculateStress()">Calculate Stress</button>
+
+    <div class="result" id="result"></div>
+
+    <table id="historyTable">
+        <tr>
+            <th>Type</th>
+            <th>Stress</th>
+            <th>Unit</th>
+        </tr>
+    </table>
+
+    <button onclick="exportCSV()">Export History</button>
+</div>
+
+<script>
+    let historyData = [];
+
+    function calculateStress() {
+
+        let type = document.getElementById("stressType").value;
+        let d = parseFloat(document.getElementById("diameter").value);
+        let force = parseFloat(document.getElementById("force").value);
+        let torque = parseFloat(document.getElementById("torque").value);
+        let allowable = parseFloat(document.getElementById("allowable").value);
+        let unit = document.getElementById("unit").value;
+
+        if (!d || d <= 0) {
+            alert("Enter valid diameter");
+            return;
+        }
+
+        let area = (Math.PI * d * d) / 4;
+        let radius = d / 2;
+        let J = (Math.PI * Math.pow(d,4)) / 32;
+
+        let stress;
+
+        if (type === "torsional") {
+            if (!torque) {
+                alert("Torque required");
+                return;
+            }
+            stress = (torque * radius) / J;
+        } else {
+            if (!force) {
+                alert("Force required");
+                return;
+            }
+            stress = force / area;
+        }
+
+        // Convert stress to MPa initially
+        stress = stress / 1000000;
+
+        let displayStress = stress;
+
+        if (unit === "Pa") {
+            displayStress = stress * 1000000;
+        }
+
+        if (unit === "PSI") {
+            displayStress = stress * 145.038;
+        }
+
+        let resultDiv = document.getElementById("result");
+
+        if (allowable && stress <= allowable) {
+            resultDiv.innerHTML = `Stress = ${displayStress.toFixed(3)} ${unit} <br><span class='safe'>SAFE ✅</span>`;
+        } else if (allowable && stress > allowable) {
+            resultDiv.innerHTML = `Stress = ${displayStress.toFixed(3)} ${unit} <br><span class='unsafe'>UNSAFE ❌</span>`;
+        } else {
+            resultDiv.innerHTML = `Stress = ${displayStress.toFixed(3)} ${unit}`;
+        }
+
+        addToHistory(type, displayStress.toFixed(3), unit);
+    }
+
+    function addToHistory(type, stress, unit) {
+        let table = document.getElementById("historyTable");
+        let row = table.insertRow();
+        row.insertCell(0).innerHTML = type;
+        row.insertCell(1).innerHTML = stress;
+        row.insertCell(2).innerHTML = unit;
+
+        historyData.push([type, stress, unit]);
+    }
+
+    function exportCSV() {
+        let csv = "Type,Stress,Unit\n";
+        historyData.forEach(row => {
+            csv += row.join(",") + "\n";
+        });
+
+        let blob = new Blob([csv], { type: "text/csv" });
+        let url = window.URL.createObjectURL(blob);
+        let a = document.createElement("a");
+        a.href = url;
+        a.download = "stress_history.csv";
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
